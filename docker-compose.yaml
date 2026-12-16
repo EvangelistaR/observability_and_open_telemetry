@@ -1,0 +1,27 @@
+services:
+  service-a:
+    build: { context: ., args: { SERVICE: service-a } }
+    ports: ["8080:8080"]
+    environment:
+      SERVICE_B_URL: http://service-b:8081
+      OTEL_EXPORTER_OTLP_ENDPOINT: otel-collector:4317
+    depends_on: [service-b, otel-collector]
+
+  service-b:
+    build: { context: ., args: { SERVICE: service-b } }
+    ports: ["8081:8081"]
+    environment:
+      WEATHER_API_KEY: ${WEATHER_API_KEY:?set WEATHER_API_KEY in .env}
+      OTEL_EXPORTER_OTLP_ENDPOINT: otel-collector:4317
+    depends_on: [otel-collector]
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otel/config.yaml:ro
+    depends_on: [zipkin]
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    ports: ["9411:9411"]
